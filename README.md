@@ -19,17 +19,17 @@ Paper (or a fork) 1.21.4 or newer, Java 21 or newer.
 
 ## Commands
 
-| Command                              | Description                  | Permission     |
-|--------------------------------------|------------------------------|----------------|
-| `/rsnow start [type] [seconds] [world]` | Start a snowfall          | `rsnow.admin`  |
-| `/rsnow stop [world]`                | Stop the snow                | `rsnow.admin`  |
-| `/rsnow info [world]`                | Current weather              | `rsnow.admin`  |
-| `/rsnow melt`                        | Restore every loaded block   | `rsnow.admin`  |
-| `/rsnow menu`                        | Settings menu                | `rsnow.admin`  |
-| `/rsnow set [key] [value]`           | Change a setting             | `rsnow.admin`  |
-| `/rsnow reload`                      | Reload the files             | `rsnow.admin`  |
-| `/rsnow version`                     | Check for updates            | `rsnow.admin`  |
-| `/rsnow toggle`                      | Hide or show your snowflakes | `rsnow.toggle` |
+| Command                                 | Description                  | Permission     |
+|-----------------------------------------|------------------------------|----------------|
+| `/rsnow start [type] [seconds] [world]` | Start a snowfall             | `rsnow.admin`  |
+| `/rsnow stop [world]`                   | Stop the snow                | `rsnow.admin`  |
+| `/rsnow info [world]`                   | Current weather              | `rsnow.admin`  |
+| `/rsnow melt`                           | Restore every loaded block   | `rsnow.admin`  |
+| `/rsnow menu`                           | Settings menu                | `rsnow.admin`  |
+| `/rsnow set [key] [value]`              | Change a setting             | `rsnow.admin`  |
+| `/rsnow reload`                         | Reload the files             | `rsnow.admin`  |
+| `/rsnow version`                        | Check for updates            | `rsnow.admin`  |
+| `/rsnow toggle`                         | Hide or show your snowflakes | `rsnow.toggle` |
 
 Alias: `/snow`. Players with `rsnow.bypass.cold` never freeze.
 
@@ -44,3 +44,7 @@ Alias: `/snow`. Players with `rsnow.bypass.cold` never freeze.
 ```bash
 ./gradlew build
 ```
+
+## License
+
+[MIT](LICENSE)
