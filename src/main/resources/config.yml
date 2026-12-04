@@ -1,0 +1,218 @@
+# Message language: en or hu (messages_en.yml / messages_hu.yml)
+language: en
+
+# Checks roland882.dev for new RSnow versions on startup and every few hours.
+# Admins are told on join when an update is available, /rsnow version shows it any time.
+update-checker:
+  enabled: true
+  interval-hours: 6
+  notify-admins: true
+
+# Sends anonymous usage statistics to bStats (bstats.org).
+# It can also be turned off for every plugin in plugins/bStats/config.yml.
+metrics: true
+
+worlds:
+  # Worlds the plugin works in. "*" means every normal (overworld) world.
+  enabled: ["*"]
+  disabled: []
+
+weather:
+  # CYCLE = own snowfall cycle, independent from vanilla weather
+  # VANILLA = snows when it rains on the server (thunder = thunder preset)
+  # ALWAYS = always snowing
+  # MANUAL = only with /rsnow start
+  mode: CYCLE
+  # Pause between two snowfalls (seconds)
+  clear-min-seconds: 600
+  clear-max-seconds: 1800
+  # Time to fade in / fade out
+  transition-seconds: 45.0
+  # Presets used in VANILLA and ALWAYS mode
+  vanilla-rain-preset: moderate
+  vanilla-thunder-preset: blizzard
+  always-preset: moderate
+  # Hides vanilla rain in warm biomes while snowing,
+  # turns on the vanilla snow curtain and grey sky in cold biomes.
+  control-client-weather: true
+
+climate:
+  # true = snows in every biome, false = only where it is cold enough
+  snow-everywhere: true
+  # Upper limit of the height adjusted biome temperature (vanilla snow line: 0.15)
+  max-temperature: 0.15
+  # It never snows in these
+  excluded-biomes: ["minecraft:desert", "minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"]
+
+# Snowfall types. Add as many as you like!
+#  weight = chance to be picked by the cycle (0 = never)
+#  particles = snowflakes per tick, per player
+#  accumulation = snow build up speed (1.0 = normal)
+#  max-layers = maximum number of layers (1-7)
+#  wind = wind strength (0 - 1)
+#  cold = freezing speed (1.0 = normal)
+#  haze = drifting powder snow per tick
+presets:
+  flurry:
+    weight: 30.0
+    min-seconds: 180
+    max-seconds: 480
+    particles: 8.0
+    accumulation: 0.3
+    max-layers: 1
+    wind: 0.05
+    cold: 0.3
+    haze: 0.0
+  light:
+    weight: 30.0
+    min-seconds: 300
+    max-seconds: 720
+    particles: 20.0
+    accumulation: 0.6
+    max-layers: 2
+    wind: 0.12
+    cold: 0.6
+    haze: 0.0
+  moderate:
+    weight: 25.0
+    min-seconds: 300
+    max-seconds: 900
+    particles: 40.0
+    accumulation: 1.0
+    max-layers: 4
+    wind: 0.25
+    cold: 1.0
+    haze: 2.0
+  heavy:
+    weight: 10.0
+    min-seconds: 240
+    max-seconds: 720
+    particles: 75.0
+    accumulation: 2.0
+    max-layers: 6
+    wind: 0.4
+    cold: 1.6
+    haze: 6.0
+  blizzard:
+    weight: 5.0
+    min-seconds: 180
+    max-seconds: 480
+    particles: 120.0
+    accumulation: 3.0
+    max-layers: 7
+    wind: 0.9
+    cold: 2.5
+    haze: 20.0
+
+particles:
+  enabled: true
+  type: SNOWFLAKE
+  haze-type: WHITE_ASH
+  # Horizontal distance from the player
+  radius: 16.0
+  height-above: 11.0
+  height-below: 5.0
+  fall-speed: 0.12
+  # Random sideways swirling
+  turbulence: 0.04
+  # Global multiplier (lower it on a weak server)
+  density: 1.0
+
+wind:
+  # How fast the wind direction turns (degrees / second)
+  turn-speed: 1.5
+  # Gust strength (0-1) and period
+  gust-strength: 0.5
+  gust-seconds: 9.0
+  # Strong wind pushes players standing outside (0 = off)
+  player-push: 0.0
+
+accumulation:
+  enabled: true
+  # Radius around players where snow builds up (blocks)
+  radius: 64
+  # Random columns checked per tick, per player
+  columns-per-tick: 40
+  # Chance for a checked column to grow (multiplied by accumulation)
+  chance: 0.15
+  # Maximum block changes per tick for the whole server
+  max-changes-per-tick: 120
+  # Does snow build up ON TOP of roofs? (It NEVER falls under a roof!)
+  on-roofs: true
+  # On top of leaves / under leaves (reduced chance)
+  on-leaves: true
+  under-leaves-chance: 0.2
+  under-leaves-max-layers: 2
+  # Maximum layers above the lowest neighbour (smooth snow cover)
+  max-step: 1
+  # Extra layers next to walls (snow drift)
+  drift-layers: 1
+  # Build up multiplier in wind shadow (1.0 = off) and how many blocks to look
+  wind-shadow-factor: 0.3
+  wind-shadow-distance: 5
+  # Snow does not stay above this block light level (0-15)
+  max-block-light: 9
+  # Covers grass and flowers; they return when the snow melts
+  cover-plants: true
+  # Fills cauldrons with powder snow
+  fill-cauldrons: true
+  # Snow never settles on these
+  blocked-surfaces: [FARMLAND, DIRT_PATH, MAGMA_BLOCK, CAMPFIRE, SOUL_CAMPFIRE, BARRIER]
+
+freezing:
+  # Still water freezes from the shore inwards
+  enabled: true
+  chance: 0.05
+  # Minimum accumulation speed required
+  min-intensity: 0.8
+
+melting:
+  # Only snow/ice placed by the plugin melts; the original block returns
+  enabled: true
+  layers-per-minute: 0.5
+  night-factor: 0.2
+  rain-factor: 3.0
+  # Does it melt in vanilla snowy biomes too?
+  in-cold-biomes: false
+  # Melts next to light sources even while snowing
+  by-block-light: true
+
+footprints:
+  enabled: true
+  # Chance per step to press the snow down by one layer
+  chance: 0.35
+  min-layers: 1
+  particles: true
+
+cold:
+  enabled: true
+  # Seconds until fully frozen at "cold" 1.0
+  seconds-to-freeze: 240.0
+  # Seconds until warmed up in a sheltered place
+  seconds-to-warm: 40.0
+  # Each leather armor piece reduces freezing by this much
+  leather-protection: 0.25
+  # Any other armor piece
+  armor-protection: 0.05
+  wet-multiplier: 2.0
+  # This light level (fire, torch) already warms you
+  heat-light: 12
+  # Damage when fully frozen (vanilla freezing damage)
+  damage: false
+  breath: true
+
+deep-snow:
+  # Slowness in deep snow (natural snow too)
+  enabled: true
+  from-layers: 4
+  slowness-level: 1
+
+sounds:
+  enabled: true
+  wind-sound: minecraft:item.elytra.flying
+  volume: 0.25
+  # Quieter under a roof
+  indoor-factor: 0.3
+  # Audible from this wind strength
+  min-wind: 0.2
+  interval-seconds: 9.0

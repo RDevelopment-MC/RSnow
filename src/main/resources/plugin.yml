@@ -1,0 +1,24 @@
+name: RSnow
+version: '${version}'
+main: net.rdevelopment.rsnow.RSnow
+api-version: '1.21.4'
+author: Roland882
+website: https://rdevelopment.roland882.dev/
+description: Realistic, fully configurable snowfall with accumulation, wind, melting and cold.
+
+commands:
+  rsnow:
+    description: RSnow main command
+    usage: /<command>
+    aliases: [snow]
+
+permissions:
+  rsnow.admin:
+    description: Weather control, settings menu and reload.
+    default: op
+  rsnow.toggle:
+    description: Toggle your own snow particles.
+    default: true
+  rsnow.bypass.cold:
+    description: Immune to cold.
+    default: false
