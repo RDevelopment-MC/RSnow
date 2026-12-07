@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -13,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ClientSky {
 
-    public Set<UUID> players = ConcurrentHashMap.newKeySet();
+    public Set<UUID> players = Collections.synchronizedSet(new HashSet<>());
     public Set<String> biomes = ConcurrentHashMap.newKeySet();
     public Map<String, int[]> colors = new HashMap<>();
 

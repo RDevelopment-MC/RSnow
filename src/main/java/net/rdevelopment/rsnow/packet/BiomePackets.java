@@ -20,7 +20,6 @@ import net.rdevelopment.rsnow.config.Settings;
 import net.rdevelopment.rsnow.weather.ClientSky;
 
 import java.util.List;
-import java.util.UUID;
 
 public final class BiomePackets implements PacketListener {
 
@@ -33,14 +32,14 @@ public final class BiomePackets implements PacketListener {
         handle = PacketEvents.getAPI().getEventManager().registerListener(this, PacketListenerPriority.NORMAL);
     }
 
-    public boolean enabled() {
+    public boolean disabled() {
         Settings settings = plugin.getSettings();
         return !settings.clientBiomes || !settings.clientWeather || !settings.everywhere;
     }
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
-        if (event.getPacketType() != PacketType.Configuration.Client.SELECT_KNOWN_PACKS || enabled()) return;
+        if (event.getPacketType() != PacketType.Configuration.Client.SELECT_KNOWN_PACKS || disabled()) return;
         WrapperConfigClientSelectKnownPacks packet = new WrapperConfigClientSelectKnownPacks(event);
         if (packet.getKnownPacks().isEmpty()) return;
         packet.setKnownPacks(List.of());
@@ -49,7 +48,7 @@ public final class BiomePackets implements PacketListener {
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-        if (event.getPacketType() != PacketType.Configuration.Server.REGISTRY_DATA || enabled()) return;
+        if (event.getPacketType() != PacketType.Configuration.Server.REGISTRY_DATA || disabled()) return;
         WrapperConfigServerRegistryData packet = new WrapperConfigServerRegistryData(event);
         if (packet.getRegistryKey() == null || !packet.getRegistryKey().getKey().equals("worldgen/biome") || packet.getElements() == null) return;
         Settings settings = plugin.getSettings();
@@ -78,13 +77,11 @@ public final class BiomePackets implements PacketListener {
         }
         if (changed == 0) return;
         event.markForReEncode(true);
-        UUID id = event.getUser().getUUID();
-        sky.players.add(id);
+        sky.players.add(event.getUser().getUUID());
     }
 
     @Override
     public void onUserDisconnect(UserDisconnectEvent event) {
-        UUID id = event.getUser().getUUID();
-        plugin.getClientSky().players.remove(id);
+        plugin.getClientSky().players.remove(event.getUser().getUUID());
     }
 }
