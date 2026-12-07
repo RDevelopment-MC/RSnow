@@ -33,8 +33,18 @@ weather:
   vanilla-thunder-preset: blizzard
   always-preset: moderate
   # Hides vanilla rain in warm biomes while snowing,
-  # turns on the vanilla snow curtain and grey sky in cold biomes.
+  # turns on the vanilla snow curtain and grey sky in cold and dry (desert, savanna, badlands) biomes.
   control-client-weather: true
+  # Sky in warm biomes where it would rain, while snowing (needs control-client-weather).
+  # The client can only darken the sky together with its own rain, so pick one:
+  # CLEAR = clear sky, no vanilla rain (only RSnow flakes)
+  # DOWNFALL = grey stormy sky and clouds, but vanilla rain streaks show between the flakes
+  warm-biome-sky: CLEAR
+  # Needs the PacketEvents plugin (on this server, not the proxy) and snow-everywhere: true.
+  # Tells each player's client that every rainy biome is cold (grass and leaves keep their colour),
+  # so the client draws snow instead of rain and the sky turns grey everywhere while it snows.
+  # The server's biomes don't change. Applies when a player joins, vanilla rain also looks like snow.
+  cold-client-biomes: false
 
 climate:
   # true = snows in every biome, false = only where it is cold enough

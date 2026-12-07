@@ -4,6 +4,7 @@ import net.rdevelopment.rsnow.weather.Mode;
 import net.rdevelopment.rsnow.weather.Preset;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.WeatherType;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
@@ -28,6 +29,8 @@ public final class Settings {
     public double transition;
     public String rainPreset, thunderPreset, alwaysPreset;
     public boolean clientWeather, everywhere;
+    public WeatherType warmSky;
+    public boolean clientBiomes;
     public double maxTemp;
     public Set<String> excludedBiomes;
     public Map<String, Preset> presets = new LinkedHashMap<>();
@@ -68,6 +71,8 @@ public final class Settings {
         thunderPreset = config.getString("weather.vanilla-thunder-preset", "");
         alwaysPreset = config.getString("weather.always-preset", "");
         clientWeather = config.getBoolean("weather.control-client-weather");
+        warmSky = parse(WeatherType.class, "weather.warm-biome-sky", WeatherType.CLEAR);
+        clientBiomes = config.getBoolean("weather.cold-client-biomes");
         everywhere = config.getBoolean("climate.snow-everywhere");
         maxTemp = number("climate.max-temperature", -10, 10);
         excludedBiomes = new HashSet<>(config.getStringList("climate.excluded-biomes"));

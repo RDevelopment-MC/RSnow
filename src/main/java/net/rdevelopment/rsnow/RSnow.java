@@ -1,14 +1,17 @@
 package net.rdevelopment.rsnow;
 
+import com.github.retrooper.packetevents.PacketEvents;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.rdevelopment.rsnow.command.SnowCommand;
 import net.rdevelopment.rsnow.config.Settings;
 import net.rdevelopment.rsnow.listener.SnowListener;
 import net.rdevelopment.rsnow.menu.ConfigMenu;
+import net.rdevelopment.rsnow.packet.BiomePackets;
 import net.rdevelopment.rsnow.player.PlayerEffects;
 import net.rdevelopment.rsnow.snow.SnowBlocks;
 import net.rdevelopment.rsnow.update.UpdateChecker;
+import net.rdevelopment.rsnow.weather.ClientSky;
 import net.rdevelopment.rsnow.weather.SnowWeather;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
@@ -16,11 +19,15 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.Configuration;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.Reader;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +45,8 @@ public class RSnow extends JavaPlugin {
     public UpdateChecker updateChecker;
     public Metrics metrics;
     public int metricsId = 35877;
+    public ClientSky clientSky;
+    public Object biomePackets;
 
     @Override
     public void onEnable() {
@@ -57,6 +66,17 @@ public class RSnow extends JavaPlugin {
         applyConfig();
         snowBlocks = new SnowBlocks(this);
         playerEffects = new PlayerEffects(this);
+        try {
+            clientSky = new ClientSky(getResource("biome-colors.txt"));
+        } catch (IOException exception) {
+            getLogger().warning("Could not read biome-colors.txt: " + exception.getMessage());
+        }
+        if (clientSky != null && getServer().getPluginManager().isPluginEnabled("packetevents")) {
+            biomePackets = new BiomePackets(this);
+            getLogger().info("PacketEvents found, weather.cold-client-biomes is available.");
+        } else if (settings.clientBiomes) {
+            getLogger().warning("weather.cold-client-biomes needs the PacketEvents plugin, it is off for now.");
+        }
         configMenu = new ConfigMenu(this);
         updateChecker = new UpdateChecker(this);
         getServer().getPluginManager().registerEvents(new SnowListener(this), this);
@@ -99,10 +119,30 @@ public class RSnow extends JavaPlugin {
         }
         if (snowBlocks != null) snowBlocks.saveAll();
         if (playerEffects != null) getServer().getOnlinePlayers().forEach(playerEffects::quit);
+        if (biomePackets != null) PacketEvents.getAPI().getEventManager().unregisterListener(((BiomePackets) biomePackets).handle);
     }
 
     public void applyConfig() {
-        settings = new Settings(getConfig(), getLogger());
+        FileConfiguration config = getConfig();
+        Configuration defaultConfig = config.getDefaults();
+        if (defaultConfig != null) {
+            boolean presets = config.isConfigurationSection("presets");
+            List<String> added = new ArrayList<>();
+            for (String path : defaultConfig.getKeys(true)) {
+                if (config.isSet(path) || (presets && path.startsWith("presets."))) continue;
+                boolean section = defaultConfig.isConfigurationSection(path);
+                if (section) config.createSection(path);
+                else config.set(path, defaultConfig.get(path));
+                config.setComments(path, defaultConfig.getComments(path));
+                config.setInlineComments(path, defaultConfig.getInlineComments(path));
+                if (!section) added.add(path);
+            }
+            if (!added.isEmpty()) {
+                saveConfig();
+                getLogger().info("Added new options to config.yml: " + String.join(", ", added));
+            }
+        }
+        settings = new Settings(config, getLogger());
         for (SnowWeather weather : weathers.values()) {
             if (weather.target != null) weather.target = settings.preset(weather.target.name());
             if (weather.mode != settings.mode) {
@@ -146,6 +186,10 @@ public class RSnow extends JavaPlugin {
 
     public UpdateChecker getUpdateChecker() {
         return updateChecker;
+    }
+
+    public ClientSky getClientSky() {
+        return clientSky;
     }
 
     public ConfigMenu getConfigMenu() {

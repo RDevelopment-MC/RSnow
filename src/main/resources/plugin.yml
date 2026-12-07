@@ -3,6 +3,7 @@ version: '${version}'
 main: net.rdevelopment.rsnow.RSnow
 api-version: '1.21.4'
 author: Roland882
+softdepend: [packetevents]
 website: https://rdevelopment.roland882.dev/
 description: Realistic, fully configurable snowfall with accumulation, wind, melting and cold.
 

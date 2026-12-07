@@ -3,6 +3,7 @@ package net.rdevelopment.rsnow.player;
 import net.rdevelopment.rsnow.RSnow;
 import net.rdevelopment.rsnow.config.Settings;
 import net.rdevelopment.rsnow.snow.SnowBlocks;
+import net.rdevelopment.rsnow.weather.ClientSky;
 import net.rdevelopment.rsnow.weather.SnowWeather;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -33,6 +34,7 @@ public class PlayerEffects {
     public NamespacedKey hiddenKey;
     public Map<UUID, Double> cold = new HashMap<>();
     public Set<UUID> weatherSet = new HashSet<>();
+    public Set<String> dryBiomes = Set.of("minecraft:desert", "minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands");
     public int step = 5;
     public long ticks;
 
@@ -75,15 +77,19 @@ public class PlayerEffects {
                 if (!settings.clientWeather || !climate || weather.target == null) {
                     resetWeather(player);
                 } else if (player.getPlayerWeather() == null || weatherSet.contains(id)) {
-                    boolean freezing = true;
-                    for (int offsetX = -10; offsetX <= 10 && freezing; offsetX += 10) {
-                        for (int offsetZ = -10; offsetZ <= 10 && freezing; offsetZ += 10) {
+                    ClientSky sky = plugin.getClientSky();
+                    boolean noRain = true;
+                    for (int offsetX = -10; offsetX <= 10 && noRain; offsetX += 10) {
+                        for (int offsetZ = -10; offsetZ <= 10 && noRain; offsetZ += 10) {
                             int x = location.getBlockX() + offsetX;
                             int z = location.getBlockZ() + offsetZ;
-                            freezing = !world.isChunkLoaded(x >> 4, z >> 4) || world.getTemperature(x, location.getBlockY(), z) < 0.15;
+                            int y = location.getBlockY();
+                            if (!world.isChunkLoaded(x >> 4, z >> 4) || world.getTemperature(x, y, z) < 0.15) continue;
+                            String biome = world.getBiome(x, y, z).getKey().toString();
+                            noRain = dryBiomes.contains(biome) || (sky != null && sky.players.contains(id) && sky.biomes.contains(biome));
                         }
                     }
-                    WeatherType type = freezing ? WeatherType.DOWNFALL : WeatherType.CLEAR;
+                    WeatherType type = noRain ? WeatherType.DOWNFALL : settings.warmSky;
                     if (player.getPlayerWeather() != type) player.setPlayerWeather(type);
                     weatherSet.add(id);
                 }
