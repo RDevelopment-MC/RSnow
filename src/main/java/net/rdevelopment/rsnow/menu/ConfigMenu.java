@@ -37,6 +37,7 @@ public class ConfigMenu implements Listener {
         holder.inventory = Bukkit.createInventory(holder, 54, MiniMessage.miniMessage().deserialize(plugin.raw("menu-title"), Placeholder.unparsed("path", path.isEmpty() ? "" : "» " + path)));
         for (String key : section.getKeys(false)) {
             if (holder.keys.size() >= 45) break;
+            if (key.equals("version")) continue;
             holder.keys.add(path.isEmpty() ? key : path + "." + key);
         }
         fill(holder);

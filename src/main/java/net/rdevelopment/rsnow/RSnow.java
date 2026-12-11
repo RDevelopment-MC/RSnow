@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.logging.Level;
 
 public class RSnow extends JavaPlugin {
 
@@ -127,6 +128,9 @@ public class RSnow extends JavaPlugin {
         Configuration defaultConfig = config.getDefaults();
         if (defaultConfig != null) {
             boolean presets = config.isConfigurationSection("presets");
+            int version = defaultConfig.getInt("version");
+            boolean outdated = config.getInt("version") < version;
+            if (outdated) config.set("version", version);
             List<String> added = new ArrayList<>();
             for (String path : defaultConfig.getKeys(true)) {
                 if (config.isSet(path) || (presets && path.startsWith("presets."))) continue;
@@ -137,10 +141,9 @@ public class RSnow extends JavaPlugin {
                 config.setInlineComments(path, defaultConfig.getInlineComments(path));
                 if (!section) added.add(path);
             }
-            if (!added.isEmpty()) {
-                saveConfig();
-                getLogger().info("Added new options to config.yml: " + String.join(", ", added));
-            }
+            if (outdated || !added.isEmpty()) saveConfig();
+            if (outdated) getLogger().info("Updated config.yml to version " + version + ".");
+            if (!added.isEmpty()) getLogger().info("Added new options to config.yml: " + String.join(", ", added));
         }
         settings = new Settings(config, getLogger());
         for (SnowWeather weather : weathers.values()) {
@@ -152,7 +155,26 @@ public class RSnow extends JavaPlugin {
             }
         }
         for (String bundled : List.of("messages_en.yml", "messages_hu.yml")) {
-            if (!new File(getDataFolder(), bundled).exists()) saveResource(bundled, false);
+            File file = new File(getDataFolder(), bundled);
+            if (!file.exists()) {
+                saveResource(bundled, false);
+                continue;
+            }
+            try (Reader reader = Objects.requireNonNull(getTextResource(bundled))) {
+                YamlConfiguration latest = YamlConfiguration.loadConfiguration(reader);
+                YamlConfiguration stored = YamlConfiguration.loadConfiguration(file);
+                int version = latest.getInt("version");
+                if (stored.getInt("version") >= version) continue;
+                for (String key : latest.getKeys(false)) {
+                    if (!key.equals("help") && !key.equals("version") && stored.isSet(key)) continue;
+                    stored.set(key, latest.get(key));
+                    stored.setComments(key, latest.getComments(key));
+                }
+                stored.save(file);
+                getLogger().info("Updated " + bundled + " to version " + version + ", new messages and the help were added.");
+            } catch (IOException exception) {
+                getLogger().log(Level.WARNING, "Failed to update " + bundled, exception);
+            }
         }
         String name = "messages_" + getConfig().getString("language", "en") + ".yml";
         messages = YamlConfiguration.loadConfiguration(new File(getDataFolder(), name));

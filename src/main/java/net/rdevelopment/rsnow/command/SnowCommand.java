@@ -166,7 +166,7 @@ public class SnowCommand implements TabExecutor {
             case "set" -> {
                 FileConfiguration config = plugin.getConfig();
                 Object old = args.length < 3 ? null : config.get(args[1]);
-                if (old == null || old instanceof ConfigurationSection) {
+                if (old == null || old instanceof ConfigurationSection || args[1].equals("version")) {
                     plugin.send(sender, "bad-key");
                     return true;
                 }
@@ -229,7 +229,7 @@ public class SnowCommand implements TabExecutor {
                 else if (args.length == 3) options = worlds;
             } else if (sub.equals("set")) {
                 if (args.length == 2) {
-                    options = config.getKeys(true).stream().filter(key -> !config.isConfigurationSection(key));
+                    options = config.getKeys(true).stream().filter(key -> !config.isConfigurationSection(key) && !key.equals("version"));
                 } else if (args.length == 3 && config.get(args[1]) instanceof Boolean) {
                     options = Stream.of("true", "false");
                 } else if (args.length == 3 && config.contains(args[1])) {

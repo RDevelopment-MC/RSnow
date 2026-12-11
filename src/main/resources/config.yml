@@ -227,3 +227,6 @@ sounds:
   # Audible from this wind strength
   min-wind: 0.2
   interval-seconds: 9.0
+
+#DO NOT CHANGE THIS
+version: 1

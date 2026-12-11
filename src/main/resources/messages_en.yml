@@ -29,3 +29,6 @@ update-current: "<#BAE6FD>RSnow is up to date <gray>(<current>)"
 update-checking: "<gray>Checking for updates..."
 update-failed: "<#FF6B6B>Could not check for updates, try again later."
 menu-title: "<b><gradient:#0369A1:#38BDF8>RSnow</gradient></b> <dark_gray><path>"
+
+#DO NOT CHANGE THIS
+version: 1
