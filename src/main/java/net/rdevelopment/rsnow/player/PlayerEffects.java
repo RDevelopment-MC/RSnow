@@ -74,10 +74,16 @@ public class PlayerEffects {
             }
 
             if (ticks % 20 == 0) {
-                if (!settings.clientWeather || !climate || weather.target == null) {
+                ClientSky sky = plugin.getClientSky();
+                boolean free = player.getPlayerWeather() == null || weatherSet.contains(id);
+                if (weather == null && world.hasStorm() && sky != null && sky.players.contains(id)) {
+                    if (free) {
+                        if (player.getPlayerWeather() != WeatherType.CLEAR) player.setPlayerWeather(WeatherType.CLEAR);
+                        weatherSet.add(id);
+                    }
+                } else if (!settings.clientWeather || !climate || weather.target == null) {
                     resetWeather(player);
-                } else if (player.getPlayerWeather() == null || weatherSet.contains(id)) {
-                    ClientSky sky = plugin.getClientSky();
+                } else if (free) {
                     boolean noRain = true;
                     for (int offsetX = -10; offsetX <= 10 && noRain; offsetX += 10) {
                         for (int offsetZ = -10; offsetZ <= 10 && noRain; offsetZ += 10) {

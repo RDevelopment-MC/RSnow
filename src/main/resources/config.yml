@@ -44,6 +44,7 @@ weather:
   # Tells each player's client that every rainy biome is cold (grass and leaves keep their colour),
   # so the client draws snow instead of rain and the sky turns grey everywhere while it snows.
   # The server's biomes don't change. Applies when a player joins, vanilla rain also looks like snow.
+  # The client keeps these biomes in every world, so vanilla rain is hidden in disabled worlds.
   cold-client-biomes: false
 
 climate:

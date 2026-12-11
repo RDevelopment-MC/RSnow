@@ -22,7 +22,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +40,7 @@ public class SnowCommand implements TabExecutor {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NonNull [] args) {
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("toggle")) {
             if (!sender.hasPermission("rsnow.toggle")) {
@@ -99,6 +101,32 @@ public class SnowCommand implements TabExecutor {
                         .mapToInt(data -> data.blocks.size())
                         .sum();
                 plugin.send(sender, "info", Placeholder.unparsed("world", weather.world.getName()), Placeholder.unparsed("preset", weather.target == null ? plugin.raw("clear") : weather.target.name()), Placeholder.unparsed("intensity", String.valueOf(Math.round(weather.accumulation * 100))), Placeholder.unparsed("wind", String.valueOf(Math.round(weather.windSpeed() * 100))), Placeholder.unparsed("left", weather.remaining < 0 ? "∞" : String.valueOf(weather.remaining / 20)), Placeholder.unparsed("blocks", String.valueOf(tracked)));
+            }
+            case "world" -> {
+                String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+                String name = args.length > 2 ? args[2] : sender instanceof Player player ? player.getWorld().getName() : null;
+                if (!action.equals("enable") && !action.equals("disable")) {
+                    plugin.send(sender, "help");
+                    return true;
+                }
+                if (name == null) {
+                    plugin.send(sender, "unknown-world");
+                    return true;
+                }
+                FileConfiguration config = plugin.getConfig();
+                List<String> enabled = new ArrayList<>(config.getStringList("worlds.enabled"));
+                List<String> disabled = new ArrayList<>(config.getStringList("worlds.disabled"));
+                if (action.equals("disable")) {
+                    if (!disabled.contains(name)) disabled.add(name);
+                } else {
+                    disabled.remove(name);
+                    if (!enabled.contains("*") && !enabled.contains(name)) enabled.add(name);
+                }
+                config.set("worlds.enabled", enabled);
+                config.set("worlds.disabled", disabled);
+                plugin.saveConfig();
+                plugin.applyConfig();
+                plugin.send(sender, action.equals("disable") ? "world-disabled" : "world-enabled", Placeholder.unparsed("world", name));
             }
             case "melt" -> {
                 SnowBlocks blocks = plugin.getSnowBlocks();
@@ -181,12 +209,12 @@ public class SnowCommand implements TabExecutor {
     }
 
     @Override
-    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NonNull [] args) {
         boolean admin = sender.hasPermission("rsnow.admin");
         Stream<String> options = Stream.empty();
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 1) {
-            options = admin ? Stream.of("start", "stop", "info", "melt", "menu", "set", "reload", "version", "toggle") : Stream.of("toggle");
+            options = admin ? Stream.of("start", "stop", "info", "world", "melt", "menu", "set", "reload", "version", "toggle") : Stream.of("toggle");
         } else if (admin) {
             Stream<String> worlds = Bukkit.getWorlds().stream().map(World::getName);
             FileConfiguration config = plugin.getConfig();
@@ -196,6 +224,9 @@ public class SnowCommand implements TabExecutor {
                 else if (args.length == 4) options = worlds;
             } else if ((sub.equals("stop") || sub.equals("info")) && args.length == 2) {
                 options = worlds;
+            } else if (sub.equals("world")) {
+                if (args.length == 2) options = Stream.of("enable", "disable");
+                else if (args.length == 3) options = worlds;
             } else if (sub.equals("set")) {
                 if (args.length == 2) {
                     options = config.getKeys(true).stream().filter(key -> !config.isConfigurationSection(key));
