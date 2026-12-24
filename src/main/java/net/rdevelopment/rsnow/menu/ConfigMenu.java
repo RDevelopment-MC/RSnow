@@ -54,26 +54,21 @@ public class ConfigMenu implements Listener {
                 if (line != null && !line.isBlank() && !line.contains("====")) lore.add(text(Component.text(line.strip(), NamedTextColor.GRAY)));
             }
             Material icon;
-            switch (value) {
-                case ConfigurationSection ignored -> {
-                    icon = Material.CHEST;
-                    lore.add(text(mini.deserialize(plugin.raw("menu-open"))));
-                }
-                case Boolean flag -> {
-                    icon = flag ? Material.LIME_DYE : Material.GRAY_DYE;
-                    lore.add(text(Component.text("= " + flag, NamedTextColor.GRAY)));
-                    lore.add(text(mini.deserialize(plugin.raw("menu-toggle"))));
-                }
-                case Number number -> {
-                    icon = Material.SNOWBALL;
-                    lore.add(text(Component.text("= " + number, NamedTextColor.GRAY)));
-                    lore.add(text(mini.deserialize(plugin.raw("menu-number"))));
-                }
-                case null, default -> {
-                    icon = Material.PAPER;
-                    lore.add(text(Component.text("= " + value, NamedTextColor.GRAY)));
-                    lore.add(text(mini.deserialize(plugin.raw("menu-command"), Placeholder.unparsed("key", key))));
-                }
+            if (value instanceof ConfigurationSection) {
+                icon = Material.CHEST;
+                lore.add(text(mini.deserialize(plugin.raw("menu-open"))));
+            } else if (value instanceof Boolean flag) {
+                icon = flag ? Material.LIME_DYE : Material.GRAY_DYE;
+                lore.add(text(Component.text("= " + flag, NamedTextColor.GRAY)));
+                lore.add(text(mini.deserialize(plugin.raw("menu-toggle"))));
+            } else if (value instanceof Number number) {
+                icon = Material.SNOWBALL;
+                lore.add(text(Component.text("= " + number, NamedTextColor.GRAY)));
+                lore.add(text(mini.deserialize(plugin.raw("menu-number"))));
+            } else {
+                icon = Material.PAPER;
+                lore.add(text(Component.text("= " + value, NamedTextColor.GRAY)));
+                lore.add(text(mini.deserialize(plugin.raw("menu-command"), Placeholder.unparsed("key", key))));
             }
             Component name = Component.text(key.substring(key.lastIndexOf('.') + 1), TextColor.color(0x38BDF8));
             holder.inventory.setItem(slot, item(icon, text(name), lore));
@@ -112,24 +107,25 @@ public class ConfigMenu implements Listener {
         }
         if (slot < 0 || slot >= holder.keys.size()) return;
         String key = holder.keys.get(slot);
-        switch (plugin.getConfig().get(key)) {
-            case ConfigurationSection ignored -> {
-                open(player, key);
-                return;
-            }
-            case Boolean flag -> plugin.getConfig().set(key, !flag);
-            case Number number -> {
-                BigDecimal value = new BigDecimal(number.toString());
-                BigDecimal step = number instanceof Integer || value.abs().compareTo(BigDecimal.TEN) >= 0 ? BigDecimal.ONE : value.abs().compareTo(BigDecimal.ONE) >= 0 ? new BigDecimal("0.1") : new BigDecimal("0.01");
-                if (event.isShiftClick()) step = step.multiply(BigDecimal.TEN);
-                value = event.isRightClick() ? value.subtract(step) : value.add(step);
-                if (!key.equals("climate.max-temperature")) value = value.max(BigDecimal.ZERO);
-                if (number instanceof Integer) plugin.getConfig().set(key, value.intValue());
-                else plugin.getConfig().set(key, value.doubleValue());
-            }
-            case null, default -> {
-                return;
-            }
+        Object current = plugin.getConfig().get(key);
+        if (current instanceof ConfigurationSection) {
+            open(player, key);
+            return;
+        }
+        if (current instanceof Boolean flag) {
+            plugin.getConfig().set(key, !flag);
+        } else if (current instanceof Number number) {
+            BigDecimal value = new BigDecimal(number.toString());
+            BigDecimal step = number instanceof Integer || value.abs().compareTo(BigDecimal.TEN) >= 0
+                    ? BigDecimal.ONE
+                    : value.abs().compareTo(BigDecimal.ONE) >= 0 ? new BigDecimal("0.1") : new BigDecimal("0.01");
+            if (event.isShiftClick()) step = step.multiply(BigDecimal.TEN);
+            value = event.isRightClick() ? value.subtract(step) : value.add(step);
+            if (!key.equals("climate.max-temperature")) value = value.max(BigDecimal.ZERO);
+            if (number instanceof Integer) plugin.getConfig().set(key, value.intValue());
+            else plugin.getConfig().set(key, value.doubleValue());
+        } else {
+            return;
         }
         plugin.saveConfig();
         plugin.applyConfig();

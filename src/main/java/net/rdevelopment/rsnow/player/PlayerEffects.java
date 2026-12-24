@@ -6,6 +6,7 @@ import net.rdevelopment.rsnow.snow.SnowBlocks;
 import net.rdevelopment.rsnow.weather.ClientSky;
 import net.rdevelopment.rsnow.weather.SnowWeather;
 import org.bukkit.GameMode;
+import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -20,9 +21,11 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -34,8 +37,12 @@ public class PlayerEffects {
     public NamespacedKey hiddenKey;
     public Map<UUID, Double> cold = new HashMap<>();
     public Set<UUID> weatherSet = new HashSet<>();
-    public Set<String> dryBiomes = Set.of("minecraft:desert", "minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands");
+    public Set<String> dryBiomes = Set.of(
+            "minecraft:desert", "minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna",
+            "minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands");
     public int step = 5;
+    public Particle breathParticle = Arrays.stream(Particle.values()).filter(particle -> particle.name().equals("POOF") || particle.name().equals("EXPLOSION_NORMAL")).findFirst().orElseThrow();
+    public PotionEffectType slowness = Objects.requireNonNull(PotionEffectType.getByKey(NamespacedKey.minecraft("slowness")));
     public long ticks;
 
     public PlayerEffects(RSnow plugin) {
@@ -91,7 +98,8 @@ public class PlayerEffects {
                             int z = location.getBlockZ() + offsetZ;
                             int y = location.getBlockY();
                             if (!world.isChunkLoaded(x >> 4, z >> 4) || world.getTemperature(x, y, z) < 0.15) continue;
-                            String biome = world.getBiome(x, y, z).getKey().toString();
+                            Keyed type = world.getBiome(x, y, z);
+                            String biome = type.getKey().toString();
                             noRain = dryBiomes.contains(biome) || (sky != null && sky.players.contains(id) && sky.biomes.contains(biome));
                         }
                     }
@@ -111,15 +119,15 @@ public class PlayerEffects {
                     if (outside && !heat) {
                         double protection = 0;
                         for (ItemStack item : player.getInventory().getArmorContents()) {
-                            if (item == null || item.isEmpty()) continue;
-                            protection += item.getType().name().startsWith("LEATHER_") ? settings.leather : settings.armor;
+                            if (item == null || item.getType().isAir()) continue;
+                            protection += item.getType().name().startsWith("LEATHER_") ? settings.leatherProtection : settings.armorProtection;
                         }
-                        double rate = weather.coldRate * (1 + weather.windSpeed() * 0.5) * (player.isInWater() ? settings.wet : 1);
+                        double rate = weather.coldRate * (1 + weather.windSpeed() * 0.5) * (player.isInWater() ? settings.wetMultiplier : 1);
                         value += rate * Math.max(0, 1 - protection) * seconds / settings.freezeSeconds;
                     } else {
                         value -= seconds / settings.warmSeconds * (heat ? 2 : 1);
                     }
-                    value = Math.clamp(value, 0.0, 1.0);
+                    value = Math.max(0.0, Math.min(1.0, value));
                     if (value <= 0) {
                         cold.remove(id);
                     } else {
@@ -130,17 +138,21 @@ public class PlayerEffects {
                         if (settings.breath && outside && ticks % 60 == 0) {
                             Location eye = player.getEyeLocation();
                             Vector view = eye.getDirection();
-                            world.spawnParticle(Particle.POOF, eye.add(view.clone().multiply(0.5)).subtract(0, 0.15, 0), 0, view.getX(), view.getY(), view.getZ(), 0.03);
+                            world.spawnParticle(breathParticle, eye.add(view.clone().multiply(0.5)).subtract(0, 0.15, 0), 0, view.getX(), view.getY(), view.getZ(), 0.03);
                         }
                     }
                 }
 
                 if (settings.deep && survival(player) && !player.isFlying() && !player.isInsideVehicle() && settings.worldEnabled(world)) {
                     Block feet = location.getBlock();
-                    if (feet.getBlockData() instanceof Snow snow && snow.getLayers() >= settings.deepLayers) player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 12, settings.deepLevel - 1, true, false, false));
+                    if (feet.getBlockData() instanceof Snow snow && snow.getLayers() >= settings.deepLayers) {
+                        player.addPotionEffect(new PotionEffect(slowness, 12, settings.deepLevel - 1, true, false, false));
+                    }
                 }
 
-                if (outside && settings.push > 0 && weather.windSpeed() > 0.3 && survival(player) && !player.isSneaking()) player.setVelocity(player.getVelocity().add(new Vector(weather.windX, 0, weather.windZ).multiply(settings.push * 0.1)));
+                if (outside && settings.push > 0 && weather.windSpeed() > 0.3 && survival(player) && !player.isSneaking()) {
+                    player.setVelocity(player.getVelocity().add(new Vector(weather.windX, 0, weather.windZ).multiply(settings.push * 0.1)));
+                }
             }
 
             if (climate && settings.sounds && weather.windSpeed() > settings.soundMinWind && (ticks + player.getEntityId()) % (long) (settings.soundInterval * 20) == 0) {

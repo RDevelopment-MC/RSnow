@@ -1,7 +1,7 @@
 name: RSnow
 version: '${version}'
 main: net.rdevelopment.rsnow.RSnow
-api-version: '1.21.4'
+api-version: '1.20'
 author: Roland882
 softdepend: [packetevents]
 website: https://rdevelopment.net/

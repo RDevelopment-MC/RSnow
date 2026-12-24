@@ -40,7 +40,7 @@ weather:
   # CLEAR = clear sky, no vanilla rain (only RSnow flakes)
   # DOWNFALL = grey stormy sky and clouds, but vanilla rain streaks show between the flakes
   warm-biome-sky: CLEAR
-  # Needs the PacketEvents plugin (on this server, not the proxy) and snow-everywhere: true.
+  # Needs Paper 1.20.5 or newer, the PacketEvents plugin (on this server, not the proxy) and snow-everywhere: true.
   # Tells each player's client that every rainy biome is cold (grass and leaves keep their colour),
   # so the client draws snow instead of rain and the sky turns grey everywhere while it snows.
   # The server's biomes don't change. Applies when a player joins, vanilla rain also looks like snow.

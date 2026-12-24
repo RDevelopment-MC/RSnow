@@ -26,6 +26,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -35,7 +36,11 @@ public class SnowBlocks {
     public NamespacedKey storageKey;
     public Map<ChunkKey, ChunkData> chunks = new HashMap<>();
     public BlockFace[] sides = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
-    public List<Material> plants = List.of(Material.SHORT_GRASS, Material.FERN, Material.DEAD_BUSH, Material.DANDELION, Material.POPPY, Material.BLUE_ORCHID, Material.ALLIUM, Material.AZURE_BLUET, Material.RED_TULIP, Material.ORANGE_TULIP, Material.WHITE_TULIP, Material.PINK_TULIP, Material.OXEYE_DAISY, Material.CORNFLOWER, Material.LILY_OF_THE_VALLEY);
+    public List<Material> plants = List.of(
+            Objects.requireNonNullElse(Material.getMaterial("SHORT_GRASS"), Material.getMaterial("GRASS")),
+            Material.FERN, Material.DEAD_BUSH, Material.DANDELION, Material.POPPY, Material.BLUE_ORCHID,
+            Material.ALLIUM, Material.AZURE_BLUET, Material.RED_TULIP, Material.ORANGE_TULIP, Material.WHITE_TULIP,
+            Material.PINK_TULIP, Material.OXEYE_DAISY, Material.CORNFLOWER, Material.LILY_OF_THE_VALLEY);
     public Map<Material, Integer> plantIds = new EnumMap<>(Material.class);
     public int plantCode = 8;
     public int waterCode = 255;
@@ -123,10 +128,10 @@ public class SnowBlocks {
             World world = weather.world;
             for (Player player : world.getPlayers()) {
                 Location center = player.getLocation();
-                for (int i = 0; i < settings.columns && budget > 0; i++) {
-                    if (random.nextDouble() >= settings.accChance * weather.accumulation) continue;
+                for (int i = 0; i < settings.columnsPerTick && budget > 0; i++) {
+                    if (random.nextDouble() >= settings.accumulationChance * weather.accumulation) continue;
                     double direction = random.nextDouble() * Math.PI * 2;
-                    double distance = Math.sqrt(random.nextDouble()) * settings.accRadius;
+                    double distance = Math.sqrt(random.nextDouble()) * settings.accumulationRadius;
                     int x = (int) Math.floor(center.getX() + Math.cos(direction) * distance);
                     int z = (int) Math.floor(center.getZ() + Math.sin(direction) * distance);
                     if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
@@ -140,14 +145,15 @@ public class SnowBlocks {
                     boolean leaves = Tag.LEAVES.isTagged(type);
                     if (leaves && random.nextDouble() < settings.underLeavesChance) {
                         int ground = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-                        if (ground >= world.getMinHeight() && ground < top) grow(world.getBlockAt(x, ground, z), Math.min(settings.underLeavesMax, weather.maxLayers), 0);
+                        if (ground >= world.getMinHeight() && ground < top) grow(world.getBlockAt(x, ground, z), Math.min(settings.underLeavesMaxLayers, weather.maxLayers), 0);
                         continue;
                     }
                     if (leaves && !settings.onLeaves) continue;
 
                     if (type == Material.WATER) {
                         if (!settings.freeze || weather.accumulation < settings.freezeMin || random.nextDouble() >= settings.freezeChance) continue;
-                        if (!(surface.getBlockData() instanceof Levelled water) || water.getLevel() != 0 || surface.getLightFromBlocks() > settings.maxLight || !surface.getRelative(0, 1, 0).getType().isAir()) continue;
+                        if (!(surface.getBlockData() instanceof Levelled water) || water.getLevel() != 0
+                                || surface.getLightFromBlocks() > settings.maxLight || !surface.getRelative(0, 1, 0).getType().isAir()) continue;
                         for (BlockFace side : sides) {
                             if (!world.isChunkLoaded((x + side.getModX()) >> 4, (z + side.getModZ()) >> 4)) continue;
                             Block neighbour = surface.getRelative(side);
@@ -184,7 +190,7 @@ public class SnowBlocks {
                     if (settings.shadowFactor < 1 && speed >= 0.08) {
                         double stepX = -weather.windX / speed;
                         double stepZ = -weather.windZ / speed;
-                        double rise = Math.clamp(0.3 / speed, 0.4, 3.0);
+                        double rise = Math.max(0.4, Math.min(3.0, 0.3 / speed));
                         boolean shadowed = false;
                         for (int step = 1; step <= settings.shadowDistance && !shadowed; step++) {
                             int shadowX = (int) Math.floor(x + 0.5 + stepX * step);
@@ -195,7 +201,7 @@ public class SnowBlocks {
                         }
                         if (shadowed && random.nextDouble() >= settings.shadowFactor) continue;
                     }
-                    grow(surface, weather.maxLayers, settings.drift);
+                    grow(surface, weather.maxLayers, settings.driftLayers);
                 }
             }
         }
@@ -244,7 +250,7 @@ public class SnowBlocks {
         }
     }
 
-    public void grow(Block surface, int max, int drift) {
+    public void grow(Block surface, int max, int driftLayers) {
         Settings settings = plugin.getSettings();
         if (surface.isLiquid() || settings.blocked.contains(surface.getType())) return;
         Block block = surface.getRelative(0, 1, 0);
@@ -270,7 +276,7 @@ public class SnowBlocks {
                 lowest = Math.min(lowest, below.isPassable() || below.getType() == Material.SNOW ? 3 : 0);
             }
         }
-        int limit = Math.min(7, wall ? max + drift : max);
+        int limit = Math.min(7, wall ? max + driftLayers : max);
         if (layers >= limit || layers - lowest >= settings.maxStep) return;
 
         BlockData data = Material.SNOW.createBlockData();

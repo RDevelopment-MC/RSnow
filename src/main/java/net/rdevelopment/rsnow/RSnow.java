@@ -1,6 +1,8 @@
 package net.rdevelopment.rsnow;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.rdevelopment.rsnow.command.SnowCommand;
@@ -18,6 +20,7 @@ import org.bstats.charts.SimplePie;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -62,7 +65,12 @@ public class RSnow extends JavaPlugin {
                   ░░   ░ ░  ░  ░     ░   ░ ░ ░ ░ ░ ▒    ░   ░
                    ░           ░           ░     ░ ░      ░
                 """;
-        for (String line : banner.lines().toList()) getServer().getConsoleSender().sendMessage(MiniMessage.miniMessage().deserialize("<gradient:#38BDF8:#FFFFFF>" + line));
+        ConsoleCommandSender console = getServer().getConsoleSender();
+        console.sendMessage(Component.empty());
+        for (String line : banner.lines().toList()) console.sendMessage(MiniMessage.miniMessage().deserialize("<gradient:#38BDF8:#FFFFFF>" + line));
+        console.sendMessage(Component.empty());
+        console.sendMessage(MiniMessage.miniMessage().deserialize("<gradient:#38BDF8:#FFFFFF>Made by Roland882 | v" + getPluginMeta().getVersion()));
+        console.sendMessage(Component.empty());
         saveDefaultConfig();
         applyConfig();
         snowBlocks = new SnowBlocks(this);
@@ -70,13 +78,13 @@ public class RSnow extends JavaPlugin {
         try {
             clientSky = new ClientSky(getResource("biome-colors.txt"));
         } catch (IOException exception) {
-            getLogger().warning("Could not read biome-colors.txt: " + exception.getMessage());
+            getLogger().log(Level.WARNING, "Could not read biome-colors.txt", exception);
         }
-        if (clientSky != null && getServer().getPluginManager().isPluginEnabled("packetevents")) {
+        if (clientSky != null && getServer().getPluginManager().isPluginEnabled("packetevents") && PacketEvents.getAPI().getServerManager().getVersion().isNewerThanOrEquals(ServerVersion.V_1_20_5)) {
             biomePackets = new BiomePackets(this);
             getLogger().info("PacketEvents found, weather.cold-client-biomes is available.");
         } else if (settings.clientBiomes) {
-            getLogger().warning("weather.cold-client-biomes needs the PacketEvents plugin, it is off for now.");
+            getLogger().warning("weather.cold-client-biomes needs Paper 1.20.5 or newer and the PacketEvents plugin, it is off for now.");
         }
         configMenu = new ConfigMenu(this);
         updateChecker = new UpdateChecker(this);
@@ -114,10 +122,7 @@ public class RSnow extends JavaPlugin {
     @Override
     public void onDisable() {
         if (metrics != null) metrics.shutdown();
-        if (updateChecker != null) {
-            updateChecker.stop();
-            updateChecker.client.shutdownNow();
-        }
+        if (updateChecker != null) updateChecker.stop();
         if (snowBlocks != null) snowBlocks.saveAll();
         if (playerEffects != null) getServer().getOnlinePlayers().forEach(playerEffects::quit);
         if (biomePackets != null) PacketEvents.getAPI().getEventManager().unregisterListener(((BiomePackets) biomePackets).handle);

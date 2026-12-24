@@ -23,11 +23,13 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 
+import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class SnowListener implements Listener {
 
     public RSnow plugin;
+    public Particle footprintParticle = Arrays.stream(Particle.values()).filter(particle -> particle.name().equals("BLOCK") || particle.name().equals("BLOCK_CRACK")).findFirst().orElseThrow();
 
     public SnowListener(RSnow plugin) {
         this.plugin = plugin;
@@ -91,11 +93,11 @@ public class SnowListener implements Listener {
         if (player.getGameMode() == GameMode.SPECTATOR || player.isFlying() || player.isInsideVehicle()) return;
         Block block = event.getTo().getBlock();
         if (!(block.getBlockData() instanceof Snow snow) || !settings.worldEnabled(block.getWorld())) return;
-        if (settings.footParticles) player.getWorld().spawnParticle(Particle.BLOCK, event.getTo().clone().add(0, 0.1, 0), 4, 0.2, 0.05, 0.2, 0, snow);
+        if (settings.footprintParticles) player.getWorld().spawnParticle(footprintParticle, event.getTo().clone().add(0, 0.1, 0), 4, 0.2, 0.05, 0.2, 0, snow);
         SnowBlocks blocks = plugin.getSnowBlocks();
-        if (ThreadLocalRandom.current().nextDouble() >= settings.footChance || !blocks.isTracked(block)) return;
+        if (ThreadLocalRandom.current().nextDouble() >= settings.footprintChance || !blocks.isTracked(block)) return;
         int original = blocks.chunks.get(blocks.key(block)).blocks.get(blocks.position(block));
-        int floor = Math.max(settings.footMin, original < blocks.plantCode ? original : 1);
+        int floor = Math.max(settings.footprintMinLayers, original < blocks.plantCode ? original : 1);
         if (snow.getLayers() <= floor) return;
         snow.setLayers(snow.getLayers() - 1);
         block.setBlockData(snow, false);

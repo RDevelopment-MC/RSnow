@@ -2,6 +2,7 @@ package net.rdevelopment.rsnow.config;
 
 import net.rdevelopment.rsnow.weather.Mode;
 import net.rdevelopment.rsnow.weather.Preset;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.WeatherType;
@@ -17,13 +18,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class Settings {
 
     public FileConfiguration config;
     public Logger logger;
-    public Set<String> worldsOn, worldsOff;
+    public Set<String> enabledWorlds, disabledWorlds;
     public Mode mode;
     public int clearMin, clearMax;
     public double transition;
@@ -31,7 +33,7 @@ public final class Settings {
     public boolean clientWeather, everywhere;
     public WeatherType warmSky;
     public boolean clientBiomes;
-    public double maxTemp;
+    public double maxTemperature;
     public Set<String> excludedBiomes;
     public Map<String, Preset> presets = new LinkedHashMap<>();
     public boolean particles;
@@ -39,18 +41,18 @@ public final class Settings {
     public double radius, above, below, fallSpeed, turbulence, density;
     public double turnSpeed, gustStrength, gustSeconds, push;
     public boolean accumulate, onRoofs, onLeaves, coverPlants, cauldrons;
-    public int accRadius, columns, maxChanges, underLeavesMax, maxStep, drift, shadowDistance, maxLight;
-    public double accChance, underLeavesChance, shadowFactor;
+    public int accumulationRadius, columnsPerTick, maxChanges, underLeavesMaxLayers, maxStep, driftLayers, shadowDistance, maxLight;
+    public double accumulationChance, underLeavesChance, shadowFactor;
     public Set<Material> blocked = EnumSet.noneOf(Material.class);
     public boolean freeze;
     public double freezeChance, freezeMin;
     public boolean melt, meltCold, meltLight;
     public double meltRate, nightFactor, rainFactor;
-    public boolean footprints, footParticles;
-    public double footChance;
-    public int footMin;
+    public boolean footprints, footprintParticles;
+    public double footprintChance;
+    public int footprintMinLayers;
     public boolean cold, coldDamage, breath;
-    public double freezeSeconds, warmSeconds, leather, armor, wet;
+    public double freezeSeconds, warmSeconds, leatherProtection, armorProtection, wetMultiplier;
     public int heatLight;
     public boolean deep;
     public int deepLayers, deepLevel;
@@ -61,8 +63,8 @@ public final class Settings {
     public Settings(FileConfiguration config, Logger logger) {
         this.config = config;
         this.logger = logger;
-        worldsOn = new HashSet<>(config.getStringList("worlds.enabled"));
-        worldsOff = new HashSet<>(config.getStringList("worlds.disabled"));
+        enabledWorlds = new HashSet<>(config.getStringList("worlds.enabled"));
+        disabledWorlds = new HashSet<>(config.getStringList("worlds.disabled"));
         mode = parse(Mode.class, "weather.mode", Mode.CYCLE);
         clearMin = (int) number("weather.clear-min-seconds", 1, 1e7);
         clearMax = Math.max(clearMin, (int) number("weather.clear-max-seconds", 1, 1e7));
@@ -74,7 +76,7 @@ public final class Settings {
         warmSky = parse(WeatherType.class, "weather.warm-biome-sky", WeatherType.CLEAR);
         clientBiomes = config.getBoolean("weather.cold-client-biomes");
         everywhere = config.getBoolean("climate.snow-everywhere");
-        maxTemp = number("climate.max-temperature", -10, 10);
+        maxTemperature = number("climate.max-temperature", -10, 10);
         excludedBiomes = new HashSet<>(config.getStringList("climate.excluded-biomes"));
         ConfigurationSection section = config.getConfigurationSection("presets");
         if (section != null) {
@@ -82,7 +84,15 @@ public final class Settings {
                 ConfigurationSection preset = section.getConfigurationSection(name);
                 if (preset == null) continue;
                 int min = Math.max(1, preset.getInt("min-seconds", 300));
-                presets.put(name.toLowerCase(Locale.ROOT), new Preset(name, Math.max(0, preset.getDouble("weight", 1)), min, Math.max(min, preset.getInt("max-seconds", 600)), Math.clamp(preset.getDouble("particles", 30), 0.0, 1000.0), Math.max(0, preset.getDouble("accumulation", 1)), Math.clamp(preset.getInt("max-layers", 3), 1, 7), Math.clamp(preset.getDouble("wind", 0.2), 0.0, 3.0), Math.max(0, preset.getDouble("cold", 1)), Math.clamp(preset.getDouble("haze", 0), 0.0, 500.0)));
+                double weight = Math.max(0, preset.getDouble("weight", 1));
+                int max = Math.max(min, preset.getInt("max-seconds", 600));
+                double particleCount = Math.max(0.0, Math.min(1000.0, preset.getDouble("particles", 30)));
+                double accumulation = Math.max(0, preset.getDouble("accumulation", 1));
+                int maxLayers = Math.max(1, Math.min(7, preset.getInt("max-layers", 3)));
+                double wind = Math.max(0.0, Math.min(3.0, preset.getDouble("wind", 0.2)));
+                double coldRate = Math.max(0, preset.getDouble("cold", 1));
+                double haze = Math.max(0.0, Math.min(500.0, preset.getDouble("haze", 0)));
+                presets.put(name.toLowerCase(Locale.ROOT), new Preset(name, weight, min, max, particleCount, accumulation, maxLayers, wind, coldRate, haze));
             }
         }
         for (String name : List.of(rainPreset, thunderPreset, alwaysPreset)) {
@@ -102,16 +112,16 @@ public final class Settings {
         gustSeconds = number("wind.gust-seconds", 0.5, 600);
         push = number("wind.player-push", 0, 1);
         accumulate = config.getBoolean("accumulation.enabled");
-        accRadius = (int) number("accumulation.radius", 4, 256);
-        columns = (int) number("accumulation.columns-per-tick", 0, 2000);
-        accChance = number("accumulation.chance", 0, 1);
+        accumulationRadius = (int) number("accumulation.radius", 4, 256);
+        columnsPerTick = (int) number("accumulation.columns-per-tick", 0, 2000);
+        accumulationChance = number("accumulation.chance", 0, 1);
         maxChanges = (int) number("accumulation.max-changes-per-tick", 1, 10000);
         onRoofs = config.getBoolean("accumulation.on-roofs");
         onLeaves = config.getBoolean("accumulation.on-leaves");
         underLeavesChance = number("accumulation.under-leaves-chance", 0, 1);
-        underLeavesMax = (int) number("accumulation.under-leaves-max-layers", 0, 7);
+        underLeavesMaxLayers = (int) number("accumulation.under-leaves-max-layers", 0, 7);
         maxStep = (int) number("accumulation.max-step", 1, 8);
-        drift = (int) number("accumulation.drift-layers", 0, 7);
+        driftLayers = (int) number("accumulation.drift-layers", 0, 7);
         shadowFactor = number("accumulation.wind-shadow-factor", 0, 1);
         shadowDistance = (int) number("accumulation.wind-shadow-distance", 0, 16);
         maxLight = (int) number("accumulation.max-block-light", 0, 15);
@@ -132,15 +142,15 @@ public final class Settings {
         meltCold = config.getBoolean("melting.in-cold-biomes");
         meltLight = config.getBoolean("melting.by-block-light");
         footprints = config.getBoolean("footprints.enabled");
-        footChance = number("footprints.chance", 0, 1);
-        footMin = (int) number("footprints.min-layers", 1, 7);
-        footParticles = config.getBoolean("footprints.particles");
+        footprintChance = number("footprints.chance", 0, 1);
+        footprintMinLayers = (int) number("footprints.min-layers", 1, 7);
+        footprintParticles = config.getBoolean("footprints.particles");
         cold = config.getBoolean("cold.enabled");
         freezeSeconds = number("cold.seconds-to-freeze", 1, 1e6);
         warmSeconds = number("cold.seconds-to-warm", 1, 1e6);
-        leather = number("cold.leather-protection", 0, 1);
-        armor = number("cold.armor-protection", 0, 1);
-        wet = number("cold.wet-multiplier", 0, 100);
+        leatherProtection = number("cold.leather-protection", 0, 1);
+        armorProtection = number("cold.armor-protection", 0, 1);
+        wetMultiplier = number("cold.wet-multiplier", 0, 100);
         heatLight = (int) number("cold.heat-light", 1, 16);
         coldDamage = config.getBoolean("cold.damage");
         breath = config.getBoolean("cold.breath");
@@ -156,14 +166,14 @@ public final class Settings {
     }
 
     public double number(String path, double min, double max) {
-        return Math.clamp(config.getDouble(path), min, max);
+        return Math.max(min, Math.min(max, config.getDouble(path)));
     }
 
     public <T extends Enum<T>> T parse(Class<T> type, String path, T fallback) {
         try {
             return Enum.valueOf(type, config.getString(path, fallback.name()).toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            logger.warning("Invalid value at " + path + ", using " + fallback);
+            logger.log(Level.WARNING, "Invalid value at " + path + ", using " + fallback, exception);
             return fallback;
         }
     }
@@ -180,11 +190,13 @@ public final class Settings {
     }
 
     public boolean worldEnabled(World world) {
-        return world.getEnvironment() == World.Environment.NORMAL && !worldsOff.contains(world.getName()) && (worldsOn.contains("*") || worldsOn.contains(world.getName()));
+        return world.getEnvironment() == World.Environment.NORMAL && !disabledWorlds.contains(world.getName()) && (enabledWorlds.contains("*") || enabledWorlds.contains(world.getName()));
     }
 
     public boolean climate(Block block) {
-        if (!everywhere && block.getTemperature() >= maxTemp) return false;
-        return excludedBiomes.isEmpty() || !excludedBiomes.contains(block.getBiome().getKey().toString());
+        if (!everywhere && block.getTemperature() >= maxTemperature) return false;
+        if (excludedBiomes.isEmpty()) return true;
+        Keyed biome = block.getBiome();
+        return !excludedBiomes.contains(biome.getKey().toString());
     }
 }

@@ -17,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.logging.Level;
 
 public class UpdateChecker {
 
@@ -84,7 +85,7 @@ public class UpdateChecker {
                 if (requester != null) report(requester);
             });
         } catch (IOException | InvalidConfigurationException exception) {
-            plugin.getLogger().warning("Could not check for updates: " + exception.getMessage());
+            plugin.getLogger().log(Level.WARNING, "Could not check for updates", exception);
             fail(requester);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
